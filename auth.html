@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户认证</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 100%;
+        }
+        h2 { text-align: center; color: #333; margin-bottom: 30px; }
+        
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        input:focus { outline: none; border-color: #667eea; }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .links {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .links a { color: #667eea; text-decoration: none; margin: 0 10px; }
+        
+        .error { color: #e74c3c; margin-top: 15px; text-align: center; display: none; }
+        .success { color: #27ae60; margin-top: 15px; text-align: center; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 id="title">登录</h2>
+        
+        <div class="input-group">
+            <label for="username">用户名</label>
+            <input type="text" id="username" placeholder="输入用户名">
+        </div>
+        
+        <div class="input-group">
+            <label for="password">密码</label>
+            <input type="password" id="password" placeholder="输入密码">
+        </div>
+        
+        <button class="btn" id="submitBtn" onclick="submitForm()">登录</button>
+        
+        <div class="error" id="error"></div>
+        <div class="success" id="success"></div>
+        
+        <div class="links">
+            <a href="/login" id="loginLink">登录</a>
+            <a href="/register" id="registerLink">注册</a>
+        </div>
+    </div>
+    
+    <script>
+        const mode = "{{ mode }}";
+        
+        function updateUI() {
+            if (mode === "register") {
+                document.getElementById("title").textContent = "注册";
+                document.getElementById("submitBtn").textContent = "注册";
+                document.getElementById("loginLink").style.display = "inline";
+                document.getElementById("registerLink").style.display = "none";
+            } else {
+                document.getElementById("title").textContent = "登录";
+                document.getElementById("submitBtn").textContent = "登录";
+                document.getElementById("loginLink").style.display = "none";
+                document.getElementById("registerLink").style.display = "inline";
+            }
+        }
+        
+        updateUI();
+        
+        async function submitForm() {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+            const error = document.getElementById("error");
+            const success = document.getElementById("success");
+            const btn = document.getElementById("submitBtn");
+            
+            error.style.display = "none";
+            success.style.display = "none";
+            
+            if (!username || !password) {
+                error.textContent = "请填写所有字段";
+                error.style.display = "block";
+                return;
+            }
+            
+            btn.disabled = true;
+            
+            try {
+                const endpoint = mode === "register" ? "/register" : "/login";
+                const response = await fetch(endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    window.location.href = "/";
+                } else {
+                    error.textContent = data.error || "操作失败";
+                    error.style.display = "block";
+                }
+            } catch (e) {
+                error.textContent = "网络错误";
+                error.style.display = "block";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

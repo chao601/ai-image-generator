@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 日志</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Segoe UI", Tahoma, sans-serif; background: #f5f6fa; }
+        .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 15px 30px; display: flex; justify-content: space-between; }
+        .header h1 { font-size: 20px; }
+        .header a { color: white; text-decoration: none; margin-left: 20px; }
+        .nav { background: white; padding: 15px 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .nav a { display: inline-block; padding: 10px 20px; margin-right: 10px; background: #f0f0f0; color: #333; text-decoration: none; border-radius: 5px; }
+        .nav a.active { background: #667eea; color: white; }
+        .container { padding: 30px; }
+        .card { background: white; border-radius: 10px; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; color: #555; }
+        .badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📝 API 日志</h1>
+        <div>
+            <a href="/">返回首页</a>
+            <a href="/admin/logout">退出</a>
+        </div>
+    </div>
+    <div class="nav">
+        <a href="/admin">📊 概览</a>
+        <a href="/admin/users">👥 用户管理</a>
+        <a href="/admin/images">🖼️ 图像管理</a>
+        <a href="/admin/api-logs" class="active">📝 API日志</a>
+    </div>
+    <div class="container">
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>用户</th>
+                        <th>接口</th>
+                        <th>方法</th>
+                        <th>状态码</th>
+                        <th>响应时间</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+                        <td>{{ log.user.username if log.user else "游客" }}</td>
+                        <td>{{ log.endpoint }}</td>
+                        <td>{{ log.method }}</td>
+                        <td>
+                            {% if log.status_code == 200 %}
+                            <span class="badge badge-success">{{ log.status_code }}</span>
+                            {% elif log.status_code >= 400 and log.status_code < 500 %}
+                            <span class="badge badge-warning">{{ log.status_code }}</span>
+                            {% else %}
+                            <span class="badge badge-danger">{{ log.status_code }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ "%.3f"|format(log.response_time) }}s</td>
+                        <td>{{ log.ip_address }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

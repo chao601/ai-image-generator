@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 图像生成器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            max-width: 800px;
+            margin: 0 auto 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { color: white; font-size: 24px; }
+        .nav-btn {
+            padding: 10px 20px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .nav-btn:hover { background: #f0f0f0; }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h2 { text-align: center; color: #333; margin-bottom: 30px; }
+        
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
+        
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color 0.3s;
+        }
+        textarea:focus { outline: none; border-color: #667eea; }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .option-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 14px;
+            background: white;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .result { margin-top: 30px; text-align: center; }
+        .result img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .loading { display: none; text-align: center; padding: 20px; color: #667eea; font-size: 18px; }
+        .error { color: #e74c3c; margin-top: 15px; text-align: center; }
+        
+        .auth-form { max-width: 400px; margin: 50px auto; }
+        .auth-form input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 2px solid #e1e1e1;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        .auth-links {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .auth-links a { color: #667eea; text-decoration: none; }
+        
+        .tips {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+        .tips h4 { margin-bottom: 10px; color: #333; }
+    </style>
+</head>
+<body>
+    {% if logged_in %}
+    <div class="header">
+        <h1>AI 图像生成器</h1>
+        <div>
+            <a href="/gallery" class="nav-btn">我的画廊</a>
+            <a href="/logout" class="nav-btn">退出</a>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="container">
+        <h2>✨ 描述你想要的图像</h2>
+        
+        <div class="input-group">
+            <label for="prompt">图像描述：</label>
+            <textarea id="prompt" placeholder="例如：一只可爱的蓝色小猫在草地上玩耍，动漫风格"></textarea>
+        </div>
+        
+        <div class="options">
+            <div class="option-group">
+                <label>图像尺寸</label>
+                <select id="size">
+                    <option value="1024x1024">1024x1024 (正方形)</option>
+                    <option value="1024x1792">1024x1792 (竖版)</option>
+                    <option value="1792x1024">1792x1024 (横版)</option>
+                </select>
+            </div>
+            <div class="option-group">
+                <label>风格</label>
+                <select id="style">
+                    <option value="natural">自然</option>
+                    <option value="vivid">生动</option>
+                    <option value="anime">动漫</option>
+                </select>
+            </div>
+        </div>
+        
+        <button class="btn" onclick="generateImage()">🎨 生成图像</button>
+        
+        <div class="loading" id="loading">生成中，请稍候...</div>
+        <div class="result" id="result"></div>
+        <div class="error" id="error"></div>
+        
+        <div class="tips">
+            <h4>💡 提示：</h4>
+            <p>• 描述越详细，生成效果越好</p>
+            <p>• 可以指定风格：写实、动漫、水彩等</p>
+            <p>• 可以指定光线、氛围、构图等</p>
+        </div>
+    </div>
+    
+    <script>
+        async function generateImage() {
+            const prompt = document.getElementById("prompt").value.trim();
+            const size = document.getElementById("size").value;
+            const style = document.getElementById("style").value;
+            const btn = document.querySelector(".btn");
+            const loading = document.getElementById("loading");
+            const result = document.getElementById("result");
+            const error = document.getElementById("error");
+            
+            if (!prompt) {
+                error.textContent = "请输入图像描述";
+                return;
+            }
+            
+            btn.disabled = true;
+            loading.style.display = "block";
+            result.innerHTML = "";
+            error.textContent = "";
+            
+            try {
+                const response = await fetch("/generate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ prompt, size, style })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    result.innerHTML = `<img src="${data.image_url}" alt="生成的图像">`;
+                } else {
+                    error.textContent = data.error || "生成失败";
+                }
+            } catch (e) {
+                error.textContent = "网络错误，请重试";
+            } finally {
+                btn.disabled = false;
+                loading.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

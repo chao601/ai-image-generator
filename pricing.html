@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>套餐价格</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        h1 { text-align: center; color: white; font-size: 36px; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: rgba(255,255,255,0.8); margin-bottom: 50px; }
+        
+        .pricing {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .plan {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        .plan:hover { transform: translateY(-10px); }
+        .plan.featured { border: 3px solid #667eea; position: relative; }
+        .plan.featured::before {
+            content: "推荐";
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #667eea;
+            color: white;
+            padding: 5px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        
+        .plan h2 { font-size: 24px; color: #333; margin-bottom: 20px; }
+        .plan .price { font-size: 48px; font-weight: bold; color: #667eea; margin-bottom: 5px; }
+        .plan .price span { font-size: 16px; color: #999; }
+        .plan .credits { color: #666; margin-bottom: 30px; }
+        
+        .plan ul { list-style: none; text-align: left; margin-bottom: 30px; }
+        .plan li { padding: 10px 0; border-bottom: 1px solid #eee; color: #555; }
+        .plan li::before { content: "✓"; color: #27ae60; margin-right: 10px; }
+        
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-outline { background: transparent; border: 2px solid #667eea; color: #667eea; }
+        
+        .back { text-align: center; margin-top: 40px; }
+        .back a { color: white; text-decoration: none; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <h1>选择您的套餐</h1>
+    <p class="subtitle">解锁更多创意额度</p>
+    
+    <div class="pricing">
+        {% for id, pkg in packages.items() %}
+        <div class="plan {% if id == 'basic' %}featured{% endif %}">
+            <h2>{{ pkg.name }}</h2>
+            <div class="price">
+                {% if pkg.amount == 0 %}
+                免费
+                {% else %}
+                ¥{{ pkg.amount }}<span>/月</span>
+                {% endif %}
+            </div>
+            <div class="credits">{{ pkg.credits }} 额度</div>
+            
+            <ul>
+                <li>{{ pkg.description }}</li>
+                <li>生成 {{ pkg.credits }} 张图像</li>
+                <li>支持多种尺寸</li>
+                <li>多种风格选择</li>
+                {% if id == 'pro' %}
+                <li>优先客服支持</li>
+                {% elif id == 'enterprise' %}
+                <li>专属客服支持</li>
+                <li>API 接口调用</li>
+                {% endif %}
+            </ul>
+            
+            {% if logged_in %}
+            <a href="/" class="btn btn-primary">前往使用</a>
+            {% else %}
+            <a href="/register" class="btn btn-primary">立即注册</a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="back">
+        <a href="/">← 返回首页</a>
+    </div>
+</body>
+</html>

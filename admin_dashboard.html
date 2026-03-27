@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 20px; }
+        .header a { color: white; text-decoration: none; margin-left: 20px; }
+        
+        .nav {
+            background: white;
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .nav a {
+            display: inline-block;
+            padding: 10px 20px;
+            margin-right: 10px;
+            background: #f0f0f0;
+            color: #333;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+        .nav a.active { background: #667eea; color: white; }
+        
+        .container { padding: 30px; }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .stat-card h3 { color: #888; font-size: 14px; margin-bottom: 10px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; color: #333; }
+        .stat-card .change { font-size: 12px; margin-top: 5px; }
+        .stat-card .positive { color: #27ae60; }
+        .stat-card .negative { color: #e74c3c; }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .card h2 { margin-bottom: 20px; color: #333; font-size: 18px; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; color: #555; }
+        .badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        
+        .chart { height: 200px; background: #f8f9fa; border-radius: 5px; display: flex; align-items: flex-end; justify-content: space-around; padding: 20px; }
+        .bar { width: 40px; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); border-radius: 5px 5px 0 0; transition: height 0.3s; }
+        
+        .actions { display: flex; gap: 5px; }
+        .btn-sm { padding: 5px 10px; border: none; border-radius: 3px; cursor: pointer; font-size: 12px; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎛️ AI 图像生成器 - 管理后台</h1>
+        <div>
+            <a href="/">返回首页</a>
+            <a href="/admin/logout">退出</a>
+        </div>
+    </div>
+    
+    <div class="nav">
+        <a href="/admin" class="active">📊 概览</a>
+        <a href="/admin/users">👥 用户管理</a>
+        <a href="/admin/images">🖼️ 图像管理</a>
+        <a href="/admin/api-logs">📝 API日志</a>
+    </div>
+    
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card">
+                <h3>总用户数</h3>
+                <div class="value">{{ total_users }}</div>
+                <div class="change positive">📈 注册用户</div>
+            </div>
+            <div class="stat-card">
+                <h3>总图像数</h3>
+                <div class="value">{{ total_images }}</div>
+                <div class="change positive">🖼️ 成功生成</div>
+            </div>
+            <div class="stat-card">
+                <h3>总请求数</h3>
+                <div class="value">{{ total_requests }}</div>
+                <div class="change">📡 API 调用</div>
+            </div>
+            <div class="stat-card">
+                <h3>今日请求</h3>
+                <div class="value">{{ today_requests }}</div>
+                <div class="change positive">📅 今日统计</div>
+            </div>
+            <div class="stat-card">
+                <h3>今日图像</h3>
+                <div class="value">{{ today_images }}</div>
+                <div class="change positive">📅 今日生成</div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>📊 7天趋势</h2>
+            <div id="chart" class="chart"></div>
+        </div>
+        
+        <div class="card">
+            <h2>👑 Top 10 用户 (消耗额度)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>总额度</th>
+                        <th>已使用</th>
+                        <th>VIP状态</th>
+                        <th>注册时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in top_users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.total_credits }}</td>
+                        <td>{{ user.used_credits }}</td>
+                        <td>
+                            {% if user.is_vip %}
+                            <span class="badge badge-success">VIP</span>
+                            {% else %}
+                            <span class="badge badge-secondary">普通</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.created_at.strftime("%Y-%m-%d") }}</td>
+                        <td class="actions">
+                            <button class="btn-sm btn-primary" onclick="addCredits({{ user.id }})">加额度</button>
+                            <button class="btn-sm btn-success" onclick="setVip({{ user.id }})">VIP</button>
+                            <button class="btn-sm btn-danger" onclick="deleteUser({{ user.id }})">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="card">
+            <h2>📝 最近 API 日志</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>用户</th>
+                        <th>接口</th>
+                        <th>方法</th>
+                        <th>状态</th>
+                        <th>响应时间</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td>{{ log.created_at.strftime("%m-%d %H:%M:%S") }}</td>
+                        <td>{{ log.user.username if log.user else "游客" }}</td>
+                        <td>{{ log.endpoint }}</td>
+                        <td>{{ log.method }}</td>
+                        <td>
+                            {% if log.status_code == 200 %}
+                            <span class="badge badge-success">{{ log.status_code }}</span>
+                            {% elif log.status_code >= 400 and log.status_code < 500 %}
+                            <span class="badge badge-warning">{{ log.status_code }}</span>
+                            {% else %}
+                            <span class="badge badge-danger">{{ log.status_code }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ "%.2f"|format(log.response_time) }}s</td>
+                        <td>{{ log.ip_address }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        async function loadStats() {
+            const res = await fetch("/admin/stats");
+            const data = await res.json();
+            
+            const chart = document.getElementById("chart");
+            const maxRequests = Math.max(...data.last_7_days.map(d => d.requests), 1);
+            
+            chart.innerHTML = data.last_7_days.reverse().map(d => {
+                const height = Math.max((d.requests / maxRequests) * 150, 10);
+                return `<div style="text-align:center">
+                    <div class="bar" style="height:${height}px" title="请求:${d.requests} 图像:${d.images}"></div>
+                    <div style="font-size:10px;margin-top:5px">${d.date.slice(5)}</div>
+                </div>`;
+            }).join("");
+        }
+        
+        async function addCredits(userId) {
+            const amount = prompt("请输入要添加的额度:");
+            if (!amount) return;
+            
+            const res = await fetch(`/admin/user/${userId}/action`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "add_credits", amount: parseInt(amount) })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert("添加成功");
+                location.reload();
+            } else {
+                alert("失败: " + data.error);
+            }
+        }
+        
+        async function setVip(userId) {
+            const days = prompt("请输入VIP天数:", "30");
+            if (!days) return;
+            
+            const res = await fetch(`/admin/user/${userId}/action`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "set_vip", days: parseInt(days) })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert("设置成功");
+                location.reload();
+            } else {
+                alert("失败: " + data.error);
+            }
+        }
+        
+        async function deleteUser(userId) {
+            if (!confirm("确定要删除此用户吗？")) return;
+            
+            const res = await fetch(`/admin/user/${userId}/action`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "delete" })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert("删除成功");
+                location.reload();
+            } else {
+                alert("失败: " + data.error);
+            }
+        }
+        
+        loadStats();
+    </script>
+</body>
+</html>
